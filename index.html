@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shark X Mattéo</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <img src="/static/matteo.png" id="img-gauche" class="img-laterale" alt="Décoration gauche">
+    <img src="/static/shark.png" id="img-droite" class="img-laterale" alt="Décoration droite">
+
+    <button id="btn-theme" onclick="toggleTheme()">🌙 Mode sombre</button>
+    <div class="site-container">
+
+        <div id="page-accueil" class="page">
+            <h1 class="titre-principal">Shark X Mattéo</h1>
+            
+            <div class="zone-chapitres">
+                {% for chapitre in chapitres %}
+                    <div class="bloc-chapitre">
+                        <button class="btn-chapitre" onclick="chargerChapitre('{{ chapitre.id }}')">
+                            {{ chapitre.titre_bouton }}
+                        </button>
+                        <div class="synopsis-chapitre">
+                            {{ chapitre.synopsis }}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="page-lecture" class="page hidden">
+            <div id="lecture-container">
+                <button class="btn-retour" onclick="retourAccueil()">⬅️ Retour aux chapitres</button>
+                <h2 id="titre-chapitre">Chargement du titre...</h2>
+                
+                <audio id="lecteur-audio" controls>
+                    <source id="audio-source" src="" type="audio/mpeg">
+                    Votre navigateur ne supporte pas le lecteur audio.
+                </audio>
+
+                <div id="zone-texte">Chargement du texte...</div>
+                
+                <div class="navigation-chapitres bottom">
+                    <button id="btn-prev-bot" class="btn-nav invisible">Chapitre précédent</button>
+                    <button id="btn-next-bot" class="btn-nav invisible">Chapitre suivant</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function chargerChapitre(idChapitre) {
+            const accueil = document.getElementById('page-accueil');
+            const lecture = document.getElementById('page-lecture');
+            
+            if (!accueil.classList.contains('hidden')) {
+                accueil.style.opacity = '0';
+            }
+            if (!lecture.classList.contains('hidden')) {
+                lecture.style.opacity = '0';
+            }
+            
+            setTimeout(() => {
+                accueil.classList.add('hidden');
+                lecture.classList.add('hidden');
+                
+                fetch(`/get_chapitre/${idChapitre}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        document.getElementById('titre-chapitre').innerText = data.titre;
+                        document.getElementById('zone-texte').innerHTML = data.texte;
+                        
+                        const audio = document.getElementById('lecteur-audio');
+                        const source = document.getElementById('audio-source');
+                        source.src = data.audio_url;
+                        audio.load();
+                        
+                        const btnPrevBot = document.getElementById('btn-prev-bot');
+                        const btnNextBot = document.getElementById('btn-next-bot');
+
+                        if (data.prev_id) {
+                            btnPrevBot.onclick = () => chargerChapitre(data.prev_id);
+                            btnPrevBot.classList.remove('invisible');
+                        } else {
+                            btnPrevBot.classList.add('invisible');
+                        }
+
+                        if (data.next_id) {
+                            btnNextBot.onclick = () => chargerChapitre(data.next_id);
+                            btnNextBot.classList.remove('invisible');
+                        } else {
+                            btnNextBot.classList.add('invisible');
+                        }
+
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                        lecture.classList.remove('hidden');
+                        
+                        setTimeout(() => {
+                            lecture.style.opacity = '1';
+                        }, 50);
+                    });
+            }, 400);
+        }
+
+        function retourAccueil() {
+            const accueil = document.getElementById('page-accueil');
+            const lecture = document.getElementById('page-lecture');
+            const audio = document.getElementById('lecteur-audio');
+            
+            audio.pause();
+            lecture.style.opacity = '0';
+            
+            setTimeout(() => {
+                lecture.classList.add('hidden');
+                accueil.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    accueil.style.opacity = '1';
+                }, 50);
+            }, 400);
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            body.classList.toggle('dark-mode');
+            const btn = document.getElementById('btn-theme');
+            if (body.classList.contains('dark-mode')) {
+                btn.innerText = '☀️ Mode clair';
+            } else {
+                btn.innerText = '🌙 Mode sombre';
+            }
+        }
+    </script>
+
+</body>
+</html>
